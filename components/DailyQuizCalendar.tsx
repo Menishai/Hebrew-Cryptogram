@@ -5,31 +5,41 @@ interface DailyQuizCalendarProps {
   onBack: () => void;
   onSelectDate: (dateStr: string) => void;
   dailyProgress: Record<string, DailyDayStats>;
+  initialYear?: number;
   initialMonth?: number;
 }
 
-const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectDate, dailyProgress, initialMonth }) => {
-  const currentRealMonth = new Date().getMonth(); // Feb = 1, March = 2, April = 3, May = 4, June = 5, July = 6, Aug = 7, Sept = 8, Oct = 9, Nov = 10, Dec = 11
-  const defaultMonth = initialMonth !== undefined ? initialMonth : Math.max(1, Math.min(11, currentRealMonth));
-  const [selectedMonth, setSelectedMonth] = useState<number>(defaultMonth);
+const DAILY_CALENDAR_MONTHS = [
+  { name: 'פברואר', days: 28, month: 1, year: 2026 },
+  { name: 'מרץ', days: 31, month: 2, year: 2026 },
+  { name: 'אפריל', days: 30, month: 3, year: 2026 },
+  { name: 'מאי', days: 31, month: 4, year: 2026 },
+  { name: 'יוני', days: 30, month: 5, year: 2026 },
+  { name: 'יולי', days: 31, month: 6, year: 2026 },
+  { name: 'אוגוסט', days: 31, month: 7, year: 2026 },
+  { name: 'ספטמבר', days: 30, month: 8, year: 2026 },
+  { name: 'אוקטובר', days: 31, month: 9, year: 2026 },
+  { name: 'נובמבר', days: 30, month: 10, year: 2026 },
+  { name: 'דצמבר', days: 31, month: 11, year: 2026 },
+  { name: 'ינואר', days: 31, month: 0, year: 2027 },
+  { name: 'פברואר', days: 28, month: 1, year: 2027 }
+];
+
+const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectDate, dailyProgress, initialYear, initialMonth }) => {
+  const realNow = new Date();
+  const targetYear = initialYear !== undefined ? initialYear : realNow.getFullYear();
+  const targetMonth = initialMonth !== undefined ? initialMonth : realNow.getMonth();
+  const foundMonthIdx = DAILY_CALENDAR_MONTHS.findIndex(m => m.year === targetYear && m.month === targetMonth);
+  const firstEntry = DAILY_CALENDAR_MONTHS[0];
+  const isBeforeStart = targetYear < firstEntry.year || (targetYear === firstEntry.year && targetMonth < firstEntry.month);
+  const defaultMonthIndex = foundMonthIdx !== -1 ? foundMonthIdx : (isBeforeStart ? 0 : DAILY_CALENDAR_MONTHS.length - 1);
+
+  const [selectedMonthIndex, setSelectedMonthIndex] = useState<number>(defaultMonthIndex);
   const [lockedDateSelected, setLockedDateSelected] = useState<boolean>(false);
   const [timeToNextQuiz, setTimeToNextQuiz] = useState<string>('');
 
-  const months = [
-    { name: 'פברואר', days: 28, value: 1 },
-    { name: 'מרץ', days: 31, value: 2 },
-    { name: 'אפריל', days: 30, value: 3 },
-    { name: 'מאי', days: 31, value: 4 },
-    { name: 'יוני', days: 30, value: 5 },
-    { name: 'יולי', days: 31, value: 6 },
-    { name: 'אוגוסט', days: 31, value: 7 },
-    { name: 'ספטמבר', days: 30, value: 8 },
-    { name: 'אוקטובר', days: 31, value: 9 },
-    { name: 'נובמבר', days: 30, value: 10 },
-    { name: 'דצמבר', days: 31, value: 11 }
-  ];
 
-  const currentMonthData = months.find(m => m.value === selectedMonth) || months[0];
+  const currentMonthData = DAILY_CALENDAR_MONTHS[selectedMonthIndex] || DAILY_CALENDAR_MONTHS[0];
   const days = Array.from({ length: currentMonthData.days }, (_, i) => i + 1);
   const hebrewDays = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
   
@@ -72,7 +82,7 @@ const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectD
   }, [lockedDateSelected]);
 
   const getDifficulty = (dayNum: number): Difficulty => {
-    const date = new Date(2026, selectedMonth, dayNum);
+    const date = new Date(currentMonthData.year, currentMonthData.month, dayNum);
     const dayOfWeek = date.getDay();
     if (dayOfWeek === 0) return Difficulty.EASY;
     if (dayOfWeek === 3 || dayOfWeek === 4) return Difficulty.HARD;
@@ -91,11 +101,11 @@ const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectD
   };
 
   const nextMonth = () => {
-    if (selectedMonth < 11) setSelectedMonth(selectedMonth + 1);
+    if (selectedMonthIndex < DAILY_CALENDAR_MONTHS.length - 1) setSelectedMonthIndex(selectedMonthIndex + 1);
   };
 
   const prevMonth = () => {
-    if (selectedMonth > 1) setSelectedMonth(selectedMonth - 1);
+    if (selectedMonthIndex > 0) setSelectedMonthIndex(selectedMonthIndex - 1);
   };
 
   return (
@@ -134,15 +144,15 @@ const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectD
           <div className="flex items-center justify-center gap-4 mt-1">
              <button 
               onClick={prevMonth} 
-              disabled={selectedMonth === 1}
+              disabled={selectedMonthIndex === 0}
               className={`text-slate-400 hover:text-blue-500 disabled:opacity-20 transition-colors`}
              >
                <i className="fa-solid fa-chevron-right text-xl"></i>
              </button>
-             <p className="text-[16px] text-blue-600 font-black uppercase tracking-widest min-w-[100px]">{currentMonthData.name} 2026</p>
+             <p className="text-[16px] text-blue-600 font-black uppercase tracking-widest min-w-[100px]">{currentMonthData.name} {currentMonthData.year}</p>
              <button 
               onClick={nextMonth} 
-              disabled={selectedMonth === 11}
+              disabled={selectedMonthIndex === DAILY_CALENDAR_MONTHS.length - 1}
               className={`text-slate-400 hover:text-blue-500 disabled:opacity-20 transition-colors`}
              >
                <i className="fa-solid fa-chevron-left text-xl"></i>
@@ -198,13 +208,13 @@ const DailyQuizCalendar: React.FC<DailyQuizCalendarProps> = ({ onBack, onSelectD
               <div key={d} className="text-center font-black text-slate-400 text-xs py-2">{d}'</div>
             ))}
             
-            {Array.from({ length: new Date(2026, selectedMonth, 1).getDay() }).map((_, i) => (
+            {Array.from({ length: new Date(currentMonthData.year, currentMonthData.month, 1).getDay() }).map((_, i) => (
               <div key={`empty-${i}`} className="p-2"></div>
             ))}
 
             {days.map(d => {
-              const monthStr = (selectedMonth + 1).toString().padStart(2, '0');
-              const dateStr = `2026-${monthStr}-${d.toString().padStart(2, '0')}`;
+              const monthStr = (currentMonthData.month + 1).toString().padStart(2, '0');
+              const dateStr = `${currentMonthData.year}-${monthStr}-${d.toString().padStart(2, '0')}`;
               const stats = dailyProgress[dateStr] || { status: 'none', attempts: 0 };
               const isFuture = dateStr > todayStr;
               const isToday = dateStr === todayStr;

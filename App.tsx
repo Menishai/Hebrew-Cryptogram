@@ -22,7 +22,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useBilling } from './hooks/useBilling';
 import { useRewardedAd } from './hooks/useRewardedAd';
 
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 
 const DIFFICULTY_CONFIG = {
   [Difficulty.EASY]: { numRevealed: 0, maxMistakes: 5, hints: 3 },
@@ -1584,6 +1584,7 @@ const App: React.FC = () => {
                 dailyProgress={stats.dailyProgress || {}} 
                 onBack={() => setCurrentScreen(Screen.HOME)} 
                 onSelectDate={startDailyGame} 
+                initialYear={levelData?.isDaily && levelData.dailyDate ? parseInt(levelData.dailyDate.split('-')[0], 10) : undefined}
                 initialMonth={levelData?.isDaily && levelData.dailyDate ? parseInt(levelData.dailyDate.split('-')[1], 10) - 1 : undefined}
               />
             ) : currentScreen === Screen.SETTINGS ? (
